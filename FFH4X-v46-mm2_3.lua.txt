@@ -1,0 +1,2203 @@
+-- FFH4X Hub (v46 + MM2 Category + Calculator + Visuals/Ultra Fling)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+
+local function getCamera()
+	return Workspace.CurrentCamera
+end
+
+local existingGui = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("FFH4X_GUI")
+if existingGui then
+	existingGui:Destroy()
+end
+
+local existingEspFolder = Workspace:FindFirstChild("FFH4X_MM2_ESP")
+if existingEspFolder then
+	existingEspFolder:Destroy()
+end
+
+local State = {
+	Fly = false,
+	SpeedEnabled = false,
+	SpeedValue = 50,
+	JumpEnabled = false,
+	JumpValue = 100,
+	InfJump = false,
+	UnlimitedZoom = false,
+	Noclip = false,
+	AntiFling = false,
+	HoverCFrame = nil,
+	VisualShadow = false,
+	VisualSunlight = false,
+	VisualFog = false,
+	VisualRealistic4K = false,
+	CalculatorOpen = false,
+
+	-- MM2 States
+	MM2RoleESP = false,
+	MM2Fly = false,
+	MM2FlySpeed = 60,
+	MM2Noclip = false,
+	MM2SpeedEnabled = false,
+	MM2SpeedValue = 50,
+	MM2JumpEnabled = false,
+	MM2JumpValue = 100,
+	MM2AutoGun = false,
+	MM2KillAllKnife = false,
+	MM2AimMurderer = false,
+	MM2WallbangMurderer = false,
+	MM2CopyKnife = false,
+	MM2CopyGun = false,
+	MM2HoverCFrame = nil,
+}
+
+local SavedLighting = {
+	Brightness = Lighting.Brightness,
+	GlobalShadows = Lighting.GlobalShadows,
+	FogEnd = Lighting.FogEnd,
+	FogStart = Lighting.FogStart,
+	FogColor = Lighting.FogColor,
+	ClockTime = Lighting.ClockTime,
+	Ambient = Lighting.Ambient,
+	OutdoorAmbient = Lighting.OutdoorAmbient,
+}
+
+local function getChar(plr)
+	local targetPlr = plr or player
+	return targetPlr.Character
+end
+
+local function getHumanoid(char)
+	return char and char:FindFirstChildOfClass("Humanoid")
+end
+
+local function getRoot(char)
+	return char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
+end
+
+--------------------------------------------------
+-- สร้าง GUI (FFH4X) + เอฟเฟคเบลอ + ประกอบขอบ 4 มุม + เสียงติ๊ง + ขยายจากจุดกลางจอ
+--------------------------------------------------
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "FFH4X_GUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = player:WaitForChild("PlayerGui")
+
+local FINAL_TOGGLE_POS = UDim2.new(0, 12, 0.5, -19)
+local FINAL_TOGGLE_SIZE = UDim2.new(0, 110, 0, 38)
+local FINAL_MAIN_SIZE = UDim2.new(0, 440, 0, 350)
+local FINAL_MAIN_POS = UDim2.new(0.5, -220, 0.5, -175)
+
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Name = "ToggleBtn"
+ToggleBtn.Size = FINAL_TOGGLE_SIZE
+ToggleBtn.Position = UDim2.new(0.5, -55, 0.5, -19)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 115, 20)
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.TextSize = 15
+ToggleBtn.Text = "FFH4X [OFF]"
+ToggleBtn.Visible = false
+ToggleBtn.Active = true
+ToggleBtn.Draggable = true
+ToggleBtn.Parent = ScreenGui
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 8)
+local ToggleStroke = Instance.new("UIStroke", ToggleBtn)
+ToggleStroke.Color = Color3.fromRGB(255, 115, 20)
+ToggleStroke.Thickness = 1.5
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 10, 0, 10)
+MainFrame.Position = UDim2.new(0.5, -5, 0.5, -5)
+MainFrame.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Visible = false
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
+local MainStroke = Instance.new("UIStroke", MainFrame)
+MainStroke.Color = Color3.fromRGB(255, 115, 20)
+MainStroke.Thickness = 1.5
+
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, 0, 0, 42)
+TopBar.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
+TopBar.BorderSizePixel = 0
+TopBar.Parent = MainFrame
+Instance.new("UICorner", TopBar).CornerRadius = UDim.new(0, 12)
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(1, -80, 1, 0)
+TitleLabel.Position = UDim2.new(0, 14, 0, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "⚡ FFH4X | DELTA HUB"
+TitleLabel.TextColor3 = Color3.fromRGB(255, 130, 30)
+TitleLabel.Font = Enum.Font.GothamBlack
+TitleLabel.TextSize = 16
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Parent = TopBar
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+CloseBtn.Position = UDim2.new(1, -38, 0, 6)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(45, 20, 20)
+CloseBtn.TextColor3 = Color3.fromRGB(255, 80, 80)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 14
+CloseBtn.Text = "X"
+CloseBtn.Parent = TopBar
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 6)
+
+local TabBar = Instance.new("Frame")
+TabBar.Size = UDim2.new(1, -20, 0, 34)
+TabBar.Position = UDim2.new(0, 10, 0, 48)
+TabBar.BackgroundTransparency = 1
+TabBar.Parent = MainFrame
+
+local TabGeneralBtn = Instance.new("TextButton")
+TabGeneralBtn.Size = UDim2.new(0.235, 0, 1, 0)
+TabGeneralBtn.Position = UDim2.new(0, 0, 0, 0)
+TabGeneralBtn.BackgroundColor3 = Color3.fromRGB(255, 115, 20)
+TabGeneralBtn.TextColor3 = Color3.fromRGB(15, 15, 15)
+TabGeneralBtn.Font = Enum.Font.GothamBold
+TabGeneralBtn.TextSize = 11
+TabGeneralBtn.Text = "สคริปรวม"
+TabGeneralBtn.Parent = TabBar
+Instance.new("UICorner", TabGeneralBtn).CornerRadius = UDim.new(0, 7)
+
+local TabVisualBtn = Instance.new("TextButton")
+TabVisualBtn.Size = UDim2.new(0.235, 0, 1, 0)
+TabVisualBtn.Position = UDim2.new(0.255, 0, 0, 0)
+TabVisualBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+TabVisualBtn.TextColor3 = Color3.fromRGB(220, 220, 230)
+TabVisualBtn.Font = Enum.Font.GothamBold
+TabVisualBtn.TextSize = 11
+TabVisualBtn.Text = "ภาพสวย"
+TabVisualBtn.Parent = TabBar
+Instance.new("UICorner", TabVisualBtn).CornerRadius = UDim.new(0, 7)
+
+local TabFlingBtn = Instance.new("TextButton")
+TabFlingBtn.Size = UDim2.new(0.235, 0, 1, 0)
+TabFlingBtn.Position = UDim2.new(0.51, 0, 0, 0)
+TabFlingBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+TabFlingBtn.TextColor3 = Color3.fromRGB(220, 220, 230)
+TabFlingBtn.Font = Enum.Font.GothamBold
+TabFlingBtn.TextSize = 11
+TabFlingBtn.Text = "ฟริ้นคน"
+TabFlingBtn.Parent = TabBar
+Instance.new("UICorner", TabFlingBtn).CornerRadius = UDim.new(0, 7)
+
+local TabMM2Btn = Instance.new("TextButton")
+TabMM2Btn.Size = UDim2.new(0.235, 0, 1, 0)
+TabMM2Btn.Position = UDim2.new(0.765, 0, 0, 0)
+TabMM2Btn.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+TabMM2Btn.TextColor3 = Color3.fromRGB(220, 220, 230)
+TabMM2Btn.Font = Enum.Font.GothamBold
+TabMM2Btn.TextSize = 11
+TabMM2Btn.Text = "MM2"
+TabMM2Btn.Parent = TabBar
+Instance.new("UICorner", TabMM2Btn).CornerRadius = UDim.new(0, 7)
+
+local function createPage(name)
+	local page = Instance.new("ScrollingFrame")
+	page.Name = name
+	page.Size = UDim2.new(1, -20, 1, -94)
+	page.Position = UDim2.new(0, 10, 0, 88)
+	page.BackgroundTransparency = 1
+	page.ScrollBarThickness = 5
+	page.CanvasSize = UDim2.new(0, 0, 0, 0)
+	page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	page.Visible = false
+	page.Parent = MainFrame
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 8)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = page
+	return page
+end
+
+local PageGeneral = createPage("GeneralPage")
+local PageVisual = createPage("VisualPage")
+local PageFling = createPage("FlingPage")
+local PageMM2 = createPage("MM2Page")
+PageGeneral.Visible = true
+
+local function playWhooshEffect(isClosing)
+	pcall(function()
+		local whoosh = Instance.new("Sound")
+		whoosh.Name = isClosing and "FFH4X_CloseWhooshSFX" or "FFH4X_OpenWhooshSFX"
+		whoosh.SoundId = "rbxassetid://9114221580"
+		whoosh.Volume = 2.6
+		whoosh.PlaybackSpeed = isClosing and 1.32 or 1.15
+		whoosh.Parent = Workspace
+		whoosh:Play()
+		task.delay(2.5, function()
+			if whoosh and whoosh.Parent then
+				whoosh:Destroy()
+			end
+		end)
+	end)
+end
+
+local isGuiAnimRunning = false
+local guiAnimToken = 0
+
+local function setGuiVisible(vis)
+	guiAnimToken += 1
+	local myToken = guiAnimToken
+
+	if vis then
+		if MainFrame.Visible and not isGuiAnimRunning then
+			ToggleBtn.Text = "FFH4X [ON]"
+			return
+		end
+		isGuiAnimRunning = true
+		MainFrame.Size = UDim2.new(0, 8, 0, 8)
+		MainFrame.Position = UDim2.new(0.5, -4, 0.5, -4)
+		MainFrame.Visible = true
+		ToggleBtn.Text = "FFH4X [ON]"
+		playWhooshEffect(false)
+
+		local openTween = TweenService:Create(
+			MainFrame,
+			TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{
+				Size = FINAL_MAIN_SIZE,
+				Position = FINAL_MAIN_POS,
+			}
+		)
+		openTween:Play()
+		openTween.Completed:Connect(function()
+			if guiAnimToken == myToken then
+				MainFrame.Size = FINAL_MAIN_SIZE
+				MainFrame.Position = FINAL_MAIN_POS
+				isGuiAnimRunning = false
+			end
+		end)
+	else
+		if not MainFrame.Visible and not isGuiAnimRunning then
+			ToggleBtn.Text = "FFH4X [OFF]"
+			return
+		end
+		isGuiAnimRunning = true
+		ToggleBtn.Text = "FFH4X [OFF]"
+		playWhooshEffect(true)
+
+		local closeTween = TweenService:Create(
+			MainFrame,
+			TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{
+				Size = UDim2.new(0, 8, 0, 8),
+				Position = UDim2.new(0.5, -4, 0.5, -4),
+			}
+		)
+		closeTween:Play()
+		closeTween.Completed:Connect(function()
+			if guiAnimToken == myToken then
+				MainFrame.Visible = false
+				MainFrame.Size = UDim2.new(0, 8, 0, 8)
+				MainFrame.Position = UDim2.new(0.5, -4, 0.5, -4)
+				isGuiAnimRunning = false
+			end
+		end)
+	end
+end
+
+ToggleBtn.MouseButton1Click:Connect(function()
+	setGuiVisible(not MainFrame.Visible)
+end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+	setGuiVisible(false)
+end)
+
+local function playDingEffect()
+	pcall(function()
+		local ding = Instance.new("Sound")
+		ding.Name = "FFH4X_DingSFX"
+		ding.SoundId = "rbxassetid://9118823101"
+		ding.Volume = 2.8
+		ding.PlaybackSpeed = 1.18
+		ding.Parent = Workspace
+		ding:Play()
+		task.delay(3, function()
+			if ding and ding.Parent then
+				ding:Destroy()
+			end
+		end)
+	end)
+end
+
+task.spawn(function()
+	local oldBlur = Lighting:FindFirstChild("FFH4X_IntroBlur")
+	if oldBlur then oldBlur:Destroy() end
+
+	local introBlur = Instance.new("BlurEffect")
+	introBlur.Name = "FFH4X_IntroBlur"
+	introBlur.Size = 0
+	introBlur.Parent = Lighting
+
+	TweenService:Create(introBlur, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = 20
+	}):Play()
+
+	local introLayer = Instance.new("Frame")
+	introLayer.Name = "FFH4X_IntroAssembly"
+	introLayer.Size = UDim2.new(1, 0, 1, 0)
+	introLayer.BackgroundTransparency = 1
+	introLayer.ZIndex = 20
+	introLayer.Parent = ScreenGui
+
+	local function makeCornerPiece(name, sizeVec, startPos, strokeColor)
+		local p = Instance.new("Frame")
+		p.Name = name
+		p.Size = sizeVec
+		p.Position = startPos
+		p.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+		p.BackgroundTransparency = 0.08
+		p.BorderSizePixel = 0
+		p.ZIndex = 25
+		p.Parent = introLayer
+		Instance.new("UICorner", p).CornerRadius = UDim.new(0, 8)
+		local st = Instance.new("UIStroke", p)
+		st.Color = strokeColor
+		st.Thickness = 2
+		return p
+	end
+
+	local pieceSize = UDim2.new(0, 56, 0, 22)
+	local centerPos = UDim2.new(0.5, -28, 0.5, -11)
+
+	local topRight = makeCornerPiece("Corner_TopRight", pieceSize, UDim2.new(0.5, 110, 0.5, -95), Color3.fromRGB(255, 130, 30))
+	local bottomLeft = makeCornerPiece("Corner_BottomLeft", pieceSize, UDim2.new(0.5, -166, 0.5, 73), Color3.fromRGB(255, 130, 30))
+
+	local t1a = TweenService:Create(topRight, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = centerPos })
+	local t1b = TweenService:Create(bottomLeft, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = centerPos })
+	t1a:Play()
+	t1b:Play()
+	t1a.Completed:Wait()
+
+	local topLeft = makeCornerPiece("Corner_TopLeft", pieceSize, UDim2.new(0.5, -166, 0.5, -95), Color3.fromRGB(255, 195, 65))
+	local bottomRight = makeCornerPiece("Corner_BottomRight", pieceSize, UDim2.new(0.5, 110, 0.5, 73), Color3.fromRGB(255, 195, 65))
+
+	local t2a = TweenService:Create(topLeft, TweenInfo.new(0.30, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = centerPos })
+	local t2b = TweenService:Create(bottomRight, TweenInfo.new(0.30, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = centerPos })
+	t2a:Play()
+	t2b:Play()
+	t2a.Completed:Wait()
+
+	playDingEffect()
+
+	ToggleBtn.Position = centerPos
+	ToggleBtn.Size = FINAL_TOGGLE_SIZE
+	ToggleBtn.Visible = true
+
+	topRight:Destroy()
+	bottomLeft:Destroy()
+	topLeft:Destroy()
+	bottomRight:Destroy()
+
+	task.wait(0.18)
+
+	local slideLeft = TweenService:Create(ToggleBtn, TweenInfo.new(0.36, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+		Position = FINAL_TOGGLE_POS
+	})
+	slideLeft:Play()
+	slideLeft.Completed:Wait()
+
+	local unblur = TweenService:Create(introBlur, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = 0
+	})
+	unblur:Play()
+	unblur.Completed:Connect(function()
+		if introBlur and introBlur.Parent then
+			introBlur:Destroy()
+		end
+	end)
+
+	if introLayer and introLayer.Parent then
+		introLayer:Destroy()
+	end
+end)
+
+local rebuildPlayerList = nil
+
+local function setActiveTab(tabName)
+	PageGeneral.Visible = (tabName == "General")
+	PageVisual.Visible = (tabName == "Visual")
+	PageFling.Visible = (tabName == "Fling")
+	PageMM2.Visible = (tabName == "MM2")
+
+	TabGeneralBtn.BackgroundColor3 = (tabName == "General") and Color3.fromRGB(255, 115, 20) or Color3.fromRGB(30, 30, 38)
+	TabGeneralBtn.TextColor3 = (tabName == "General") and Color3.fromRGB(15, 15, 15) or Color3.fromRGB(220, 220, 230)
+
+	TabVisualBtn.BackgroundColor3 = (tabName == "Visual") and Color3.fromRGB(255, 195, 45) or Color3.fromRGB(30, 30, 38)
+	TabVisualBtn.TextColor3 = (tabName == "Visual") and Color3.fromRGB(15, 15, 15) or Color3.fromRGB(220, 220, 230)
+
+	TabFlingBtn.BackgroundColor3 = (tabName == "Fling") and Color3.fromRGB(255, 55, 85) or Color3.fromRGB(30, 30, 38)
+	TabFlingBtn.TextColor3 = (tabName == "Fling") and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(220, 220, 230)
+
+	TabMM2Btn.BackgroundColor3 = (tabName == "MM2") and Color3.fromRGB(225, 45, 70) or Color3.fromRGB(30, 30, 38)
+	TabMM2Btn.TextColor3 = (tabName == "MM2") and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(220, 220, 230)
+end
+
+TabGeneralBtn.MouseButton1Click:Connect(function() setActiveTab("General") end)
+TabVisualBtn.MouseButton1Click:Connect(function() setActiveTab("Visual") end)
+TabFlingBtn.MouseButton1Click:Connect(function()
+	setActiveTab("Fling")
+	if rebuildPlayerList then rebuildPlayerList() end
+end)
+TabMM2Btn.MouseButton1Click:Connect(function() setActiveTab("MM2") end)
+
+local function makeToggle(parent, text, accentColor, callback)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -6, 0, 38)
+	btn.BackgroundColor3 = Color3.fromRGB(26, 26, 34)
+	btn.TextColor3 = Color3.fromRGB(240, 240, 245)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 12
+	btn.Text = text .. " : OFF"
+	btn.TextTruncate = Enum.TextTruncate.AtEnd
+	btn.Parent = parent
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+	local stroke = Instance.new("UIStroke", btn)
+	stroke.Color = Color3.fromRGB(55, 55, 70)
+	stroke.Thickness = 1
+
+	local active = false
+	btn.MouseButton1Click:Connect(function()
+		active = not active
+		btn.Text = text .. (active and " : ON" or " : OFF")
+		btn.BackgroundColor3 = active and accentColor or Color3.fromRGB(26, 26, 34)
+		btn.TextColor3 = active and Color3.fromRGB(15, 15, 15) or Color3.fromRGB(240, 240, 245)
+		callback(active)
+	end)
+	return btn
+end
+
+local function makeNumberRow(parent, labelText, defaultVal, minVal, maxVal, onToggle, onValueChange)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, -6, 0, 40)
+	row.BackgroundColor3 = Color3.fromRGB(26, 26, 34)
+	row.Parent = parent
+	Instance.new("UICorner", row).CornerRadius = UDim.new(0, 8)
+
+	local toggle = Instance.new("TextButton")
+	toggle.Size = UDim2.new(0.62, 0, 1, 0)
+	toggle.BackgroundColor3 = Color3.fromRGB(34, 34, 44)
+	toggle.TextColor3 = Color3.fromRGB(240, 240, 245)
+	toggle.Font = Enum.Font.GothamBold
+	toggle.TextSize = 11
+	toggle.Text = labelText .. " : OFF"
+	toggle.TextTruncate = Enum.TextTruncate.AtEnd
+	toggle.Parent = row
+	Instance.new("UICorner", toggle).CornerRadius = UDim.new(0, 8)
+
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(0.34, 0, 0.78, 0)
+	box.Position = UDim2.new(0.64, 0, 0.11, 0)
+	box.BackgroundColor3 = Color3.fromRGB(16, 16, 22)
+	box.TextColor3 = Color3.fromRGB(255, 170, 60)
+	box.Font = Enum.Font.GothamBold
+	box.TextSize = 12
+	box.Text = tostring(defaultVal)
+	box.ClearTextOnFocus = false
+	box.Parent = row
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
+
+	local active = false
+	toggle.MouseButton1Click:Connect(function()
+		active = not active
+		toggle.Text = labelText .. (active and " : ON" or " : OFF")
+		toggle.BackgroundColor3 = active and Color3.fromRGB(255, 115, 20) or Color3.fromRGB(34, 34, 44)
+		toggle.TextColor3 = active and Color3.fromRGB(15, 15, 15) or Color3.fromRGB(240, 240, 245)
+		onToggle(active)
+	end)
+
+	box.FocusLost:Connect(function()
+		local num = tonumber(box.Text) or defaultVal
+		num = math.clamp(math.floor(num), minVal, maxVal)
+		box.Text = tostring(num)
+		onValueChange(num)
+	end)
+end
+
+--------------------------------------------------
+-- หน้าต่างเครื่องคิดเลขลอยอยู่นอก GUI
+--------------------------------------------------
+local CalcWindow = Instance.new("Frame")
+CalcWindow.Name = "FFH4X_CalculatorWindow"
+CalcWindow.Size = UDim2.new(0, 8, 0, 8)
+CalcWindow.Position = UDim2.new(0.5, -4, 0.5, -4)
+CalcWindow.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+CalcWindow.BorderSizePixel = 0
+CalcWindow.ClipsDescendants = true
+CalcWindow.Visible = false
+CalcWindow.Active = true
+CalcWindow.Draggable = true
+CalcWindow.ZIndex = 30
+CalcWindow.Parent = ScreenGui
+Instance.new("UICorner", CalcWindow).CornerRadius = UDim.new(0, 12)
+local CalcStroke = Instance.new("UIStroke", CalcWindow)
+CalcStroke.Color = Color3.fromRGB(255, 130, 30)
+CalcStroke.Thickness = 1.6
+
+local CALC_FINAL_SIZE = UDim2.new(0, 248, 0, 326)
+local CALC_FINAL_POS = UDim2.new(0.5, 95, 0.5, -163)
+
+local CalcTopBar = Instance.new("Frame")
+CalcTopBar.Name = "CalcTopBar"
+CalcTopBar.Size = UDim2.new(1, 0, 0, 34)
+CalcTopBar.BackgroundColor3 = Color3.fromRGB(26, 26, 34)
+CalcTopBar.BorderSizePixel = 0
+CalcTopBar.ZIndex = 31
+CalcTopBar.Parent = CalcWindow
+Instance.new("UICorner", CalcTopBar).CornerRadius = UDim.new(0, 12)
+
+local CalcTitle = Instance.new("TextLabel")
+CalcTitle.Size = UDim2.new(1, -44, 1, 0)
+CalcTitle.Position = UDim2.new(0, 10, 0, 0)
+CalcTitle.BackgroundTransparency = 1
+CalcTitle.Text = "🧮 เครื่องคิดเลข"
+CalcTitle.TextColor3 = Color3.fromRGB(255, 155, 45)
+CalcTitle.Font = Enum.Font.GothamBold
+CalcTitle.TextSize = 13
+CalcTitle.TextXAlignment = Enum.TextXAlignment.Left
+CalcTitle.ZIndex = 32
+CalcTitle.Parent = CalcTopBar
+
+local CalcCloseBtn = Instance.new("TextButton")
+CalcCloseBtn.Size = UDim2.new(0, 24, 0, 24)
+CalcCloseBtn.Position = UDim2.new(1, -30, 0, 5)
+CalcCloseBtn.BackgroundColor3 = Color3.fromRGB(50, 22, 26)
+CalcCloseBtn.TextColor3 = Color3.fromRGB(255, 95, 95)
+CalcCloseBtn.Font = Enum.Font.GothamBold
+CalcCloseBtn.TextSize = 12
+CalcCloseBtn.Text = "X"
+CalcCloseBtn.ZIndex = 32
+CalcCloseBtn.Parent = CalcTopBar
+Instance.new("UICorner", CalcCloseBtn).CornerRadius = UDim.new(0, 6)
+
+local CalcDisplayBox = Instance.new("Frame")
+CalcDisplayBox.Size = UDim2.new(1, -16, 0, 58)
+CalcDisplayBox.Position = UDim2.new(0, 8, 0, 42)
+CalcDisplayBox.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
+CalcDisplayBox.BorderSizePixel = 0
+CalcDisplayBox.ZIndex = 31
+CalcDisplayBox.Parent = CalcWindow
+Instance.new("UICorner", CalcDisplayBox).CornerRadius = UDim.new(0, 8)
+local CalcDispStroke = Instance.new("UIStroke", CalcDisplayBox)
+CalcDispStroke.Color = Color3.fromRGB(48, 48, 62)
+CalcDispStroke.Thickness = 1
+
+local CalcExprLabel = Instance.new("TextLabel")
+CalcExprLabel.Size = UDim2.new(1, -12, 0, 18)
+CalcExprLabel.Position = UDim2.new(0, 6, 0, 3)
+CalcExprLabel.BackgroundTransparency = 1
+CalcExprLabel.Text = ""
+CalcExprLabel.TextColor3 = Color3.fromRGB(155, 160, 175)
+CalcExprLabel.Font = Enum.Font.Gotham
+CalcExprLabel.TextSize = 11
+CalcExprLabel.TextXAlignment = Enum.TextXAlignment.Right
+CalcExprLabel.TextTruncate = Enum.TextTruncate.AtEnd
+CalcExprLabel.ZIndex = 32
+CalcExprLabel.Parent = CalcDisplayBox
+
+local CalcScreenLabel = Instance.new("TextLabel")
+CalcScreenLabel.Size = UDim2.new(1, -12, 0, 34)
+CalcScreenLabel.Position = UDim2.new(0, 6, 0, 20)
+CalcScreenLabel.BackgroundTransparency = 1
+CalcScreenLabel.Text = "0"
+CalcScreenLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+CalcScreenLabel.Font = Enum.Font.GothamBlack
+CalcScreenLabel.TextSize = 22
+CalcScreenLabel.TextXAlignment = Enum.TextXAlignment.Right
+CalcScreenLabel.TextTruncate = Enum.TextTruncate.AtEnd
+CalcScreenLabel.ZIndex = 32
+CalcScreenLabel.Parent = CalcDisplayBox
+
+local calcCurrentInput = "0"
+local calcStoredValue = nil
+local calcPendingOp = nil
+local calcJustEvaluated = false
+
+local function formatCalcNumber(num)
+	if type(num) ~= "number" or num ~= num or num == math.huge or num == -math.huge then
+		return "Error"
+	end
+	if math.abs(num) < 1e-12 then
+		num = 0
+	end
+	local rounded = math.floor(num * 1e8 + 0.5) / 1e8
+	if math.abs(rounded - math.floor(rounded)) < 1e-9 then
+		return tostring(math.floor(rounded))
+	end
+	local s = string.format("%.8f", rounded)
+	s = string.gsub(s, "0+$", "")
+	s = string.gsub(s, "%.$", "")
+	return s
+end
+
+local function refreshCalcDisplay()
+	CalcScreenLabel.Text = calcCurrentInput
+	if calcStoredValue ~= nil and calcPendingOp then
+		CalcExprLabel.Text = formatCalcNumber(calcStoredValue) .. " " .. calcPendingOp
+	else
+		CalcExprLabel.Text = ""
+	end
+end
+
+local function applyBinaryOp(a, b, op)
+	if op == "+" then
+		return a + b
+	elseif op == "-" then
+		return a - b
+	elseif op == "x" then
+		return a * b
+	elseif op == "÷" then
+		if math.abs(b) < 1e-15 then
+			return 0 / 0
+		end
+		return a / b
+	end
+	return b
+end
+
+local function pressDigitOrDot(token)
+	if calcCurrentInput == "Error" then
+		calcCurrentInput = "0"
+		calcStoredValue = nil
+		calcPendingOp = nil
+		calcJustEvaluated = false
+	end
+	if calcJustEvaluated then
+		calcCurrentInput = (token == ".") and "0." or token
+		calcJustEvaluated = false
+		refreshCalcDisplay()
+		return
+	end
+	if token == "." then
+		if not string.find(calcCurrentInput, ".", 1, true) then
+			calcCurrentInput = calcCurrentInput .. "."
+		end
+	else
+		if calcCurrentInput == "0" then
+			calcCurrentInput = token
+		else
+			if #calcCurrentInput < 14 then
+				calcCurrentInput = calcCurrentInput .. token
+			end
+		end
+	end
+	refreshCalcDisplay()
+end
+
+local function pressOperator(opSymbol)
+	if calcCurrentInput == "Error" then return end
+	local curNum = tonumber(calcCurrentInput) or 0
+	if calcStoredValue == nil then
+		calcStoredValue = curNum
+	elseif calcPendingOp and not calcJustEvaluated then
+		local res = applyBinaryOp(calcStoredValue, curNum, calcPendingOp)
+		if res ~= res or res == math.huge or res == -math.huge then
+			calcCurrentInput = "Error"
+			calcStoredValue = nil
+			calcPendingOp = nil
+			calcJustEvaluated = true
+			refreshCalcDisplay()
+			return
+		end
+		calcStoredValue = res
+		calcCurrentInput = formatCalcNumber(res)
+	end
+	calcPendingOp = opSymbol
+	calcJustEvaluated = true
+	refreshCalcDisplay()
+end
+
+local function pressSquareRoot()
+	if calcCurrentInput == "Error" then
+		calcCurrentInput = "0"
+		refreshCalcDisplay()
+		return
+	end
+	local val = tonumber(calcCurrentInput) or 0
+	if val < 0 then
+		CalcExprLabel.Text = "√(" .. formatCalcNumber(val) .. ")"
+		calcCurrentInput = "Error"
+		calcStoredValue = nil
+		calcPendingOp = nil
+		calcJustEvaluated = true
+		refreshCalcDisplay()
+		return
+	end
+	local rootVal = math.sqrt(val)
+	CalcExprLabel.Text = "√(" .. formatCalcNumber(val) .. ")"
+	calcCurrentInput = formatCalcNumber(rootVal)
+	calcJustEvaluated = true
+	CalcScreenLabel.Text = calcCurrentInput
+end
+
+local function pressEquals()
+	if calcCurrentInput == "Error" then return end
+	local curNum = tonumber(calcCurrentInput) or 0
+	if calcStoredValue ~= nil and calcPendingOp then
+		local leftStr = formatCalcNumber(calcStoredValue)
+		local rightStr = formatCalcNumber(curNum)
+		local result = applyBinaryOp(calcStoredValue, curNum, calcPendingOp)
+		CalcExprLabel.Text = leftStr .. " " .. calcPendingOp .. " " .. rightStr .. " ="
+		calcStoredValue = nil
+		calcPendingOp = nil
+		calcJustEvaluated = true
+		if result ~= result or result == math.huge or result == -math.huge then
+			calcCurrentInput = "Error"
+		else
+			calcCurrentInput = formatCalcNumber(result)
+		end
+		CalcScreenLabel.Text = calcCurrentInput
+	else
+		CalcExprLabel.Text = formatCalcNumber(curNum) .. " ="
+		calcCurrentInput = formatCalcNumber(curNum)
+		calcJustEvaluated = true
+		CalcScreenLabel.Text = calcCurrentInput
+	end
+end
+
+local function clearCalculator()
+	calcCurrentInput = "0"
+	calcStoredValue = nil
+	calcPendingOp = nil
+	calcJustEvaluated = false
+	refreshCalcDisplay()
+end
+
+local function backspaceCalculator()
+	if calcCurrentInput == "Error" or calcJustEvaluated then
+		clearCalculator()
+		return
+	end
+	if #calcCurrentInput > 1 then
+		calcCurrentInput = string.sub(calcCurrentInput, 1, #calcCurrentInput - 1)
+		if calcCurrentInput == "-" or calcCurrentInput == "" then
+			calcCurrentInput = "0"
+		end
+	else
+		calcCurrentInput = "0"
+	end
+	refreshCalcDisplay()
+end
+
+local CalcGrid = Instance.new("Frame")
+CalcGrid.Size = UDim2.new(1, -16, 0, 212)
+CalcGrid.Position = UDim2.new(0, 8, 0, 106)
+CalcGrid.BackgroundTransparency = 1
+CalcGrid.ZIndex = 31
+CalcGrid.Parent = CalcWindow
+
+local gridLayout = Instance.new("UIGridLayout")
+gridLayout.CellSize = UDim2.new(0.225, 0, 0.175, 0)
+gridLayout.CellPadding = UDim2.new(0.033, 0, 0.031, 0)
+gridLayout.FillDirection = Enum.FillDirection.Horizontal
+gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+gridLayout.Parent = CalcGrid
+
+local calcButtons = {
+	{label = "C",  kind = "clear", bg = Color3.fromRGB(65, 28, 32),  fg = Color3.fromRGB(255, 120, 120)},
+	{label = "⌫",  kind = "back",  bg = Color3.fromRGB(45, 42, 56),  fg = Color3.fromRGB(235, 235, 245)},
+	{label = "√",  kind = "sqrt",  bg = Color3.fromRGB(42, 54, 76),  fg = Color3.fromRGB(130, 215, 255)},
+	{label = "÷",  kind = "op",    bg = Color3.fromRGB(62, 44, 24),  fg = Color3.fromRGB(255, 165, 55)},
+
+	{label = "7",  kind = "num",   bg = Color3.fromRGB(30, 30, 40),  fg = Color3.fromRGB(245, 245, 250)},
+	{label = "8",  kind = "num",   bg = Color3.fromRGB(30, 30, 40),  fg = Color3.fromRGB(245, 245, 250)},
+	{label = "9",  kind = "num",   bg = Color3.fromRGB(30, 30, 40),  fg = Color3.fromRGB(245, 245, 250)},
+	{label = "x",  kind = "op",    bg = Color3.fromRGB(62, 44, 24),  fg = Color3.fromRGB(255, 165, 55)},
+
+	{label = "4",  kind = "num",   bg = Color3.fromRGB(30, 30, 40),  fg = Color3.fromRGB(245, 245, 250)},
+	{label = "5",  kind = "num",   bg = Color3.fromRGB(30, 30, 40),  fg = Color3.fromRGB(245, 245, 250)},
+	{label = "6",  kind = "num",   bg = Color3.fromRGB(30, 30, 40),  fg = Color3.fromRGB(245, 245, 250)},
+	{label = "-",  kind = "op",    bg = Color3.fromRGB(62, 44, 24),  fg = Color3.fromRGB(255, 165, 55)},
+
+	{label = "1",  kind = "num",   bg = Color3.fromRGB(30, 30, 40),  fg = Color3.fromRGB(245, 245, 250)},
+	{label = "2",  kind = "num",   bg = Color3.fromRGB(30, 30, 40),  fg = Color3.fromRGB(245, 245, 250)},
+	{label = "3",  kind = "num",   bg = Color3.fromRGB(30, 30, 40),  fg = Color3.fromRGB(245, 245, 250)},
+	{label = "+",  kind = "op",    bg = Color3.fromRGB(62, 44, 24),  fg = Color3.fromRGB(255, 165, 55)},
+
+	{label = "±",  kind = "sign",  bg = Color3.fromRGB(36, 36, 48),  fg = Color3.fromRGB(210, 215, 230)},
+	{label = "0",  kind = "num",   bg = Color3.fromRGB(30, 30, 40),  fg = Color3.fromRGB(245, 245, 250)},
+	{label = ".",  kind = "num",   bg = Color3.fromRGB(30, 30, 40),  fg = Color3.fromRGB(245, 245, 250)},
+	{label = "=",  kind = "eq",    bg = Color3.fromRGB(255, 115, 20), fg = Color3.fromRGB(15, 15, 15)},
+}
+
+for idx, bSpec in ipairs(calcButtons) do
+	local cBtn = Instance.new("TextButton")
+	cBtn.Name = "CalcKey_" .. tostring(idx)
+	cBtn.LayoutOrder = idx
+	cBtn.BackgroundColor3 = bSpec.bg
+	cBtn.TextColor3 = bSpec.fg
+	cBtn.Font = Enum.Font.GothamBold
+	cBtn.TextSize = (bSpec.kind == "eq" or bSpec.kind == "op" or bSpec.kind == "sqrt") and 16 or 14
+	cBtn.Text = bSpec.label
+	cBtn.ZIndex = 32
+	cBtn.Parent = CalcGrid
+	Instance.new("UICorner", cBtn).CornerRadius = UDim.new(0, 7)
+
+	cBtn.MouseButton1Click:Connect(function()
+		if bSpec.kind == "num" then
+			pressDigitOrDot(bSpec.label)
+		elseif bSpec.kind == "op" then
+			pressOperator(bSpec.label)
+		elseif bSpec.kind == "sqrt" then
+			pressSquareRoot()
+		elseif bSpec.kind == "eq" then
+			pressEquals()
+		elseif bSpec.kind == "clear" then
+			clearCalculator()
+		elseif bSpec.kind == "back" then
+			backspaceCalculator()
+		elseif bSpec.kind == "sign" then
+			if calcCurrentInput ~= "0" and calcCurrentInput ~= "Error" then
+				if string.sub(calcCurrentInput, 1, 1) == "-" then
+					calcCurrentInput = string.sub(calcCurrentInput, 2)
+				else
+					calcCurrentInput = "-" .. calcCurrentInput
+				end
+				refreshCalcDisplay()
+			end
+		end
+	end)
+end
+
+local calcAnimToken = 0
+local setCalculatorToggleState = nil
+
+local function setCalculatorVisible(vis)
+	calcAnimToken += 1
+	local myToken = calcAnimToken
+	State.CalculatorOpen = vis and true or false
+	if setCalculatorToggleState then
+		setCalculatorToggleState(State.CalculatorOpen)
+	end
+
+	if vis then
+		local startDotSize = UDim2.new(0, 8, 0, 8)
+		local startDotPos = UDim2.new(
+			CALC_FINAL_POS.X.Scale,
+			CALC_FINAL_POS.X.Offset + (CALC_FINAL_SIZE.X.Offset * 0.5) - 4,
+			CALC_FINAL_POS.Y.Scale,
+			CALC_FINAL_POS.Y.Offset + (CALC_FINAL_SIZE.Y.Offset * 0.5) - 4
+		)
+		CalcWindow.Size = startDotSize
+		CalcWindow.Position = startDotPos
+		CalcWindow.Visible = true
+		playWhooshEffect(false)
+
+		local openTw = TweenService:Create(
+			CalcWindow,
+			TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{
+				Size = CALC_FINAL_SIZE,
+				Position = CALC_FINAL_POS,
+			}
+		)
+		openTw:Play()
+		openTw.Completed:Connect(function()
+			if calcAnimToken == myToken and State.CalculatorOpen then
+				CalcWindow.Size = CALC_FINAL_SIZE
+				CalcWindow.Position = CALC_FINAL_POS
+			end
+		end)
+	else
+		local curPos = CalcWindow.Position
+		local curSz = CalcWindow.Size
+		local shrinkPos = UDim2.new(
+			curPos.X.Scale,
+			curPos.X.Offset + (curSz.X.Offset * 0.5) - 4,
+			curPos.Y.Scale,
+			curPos.Y.Offset + (curSz.Y.Offset * 0.5) - 4
+		)
+		playWhooshEffect(true)
+		local closeTw = TweenService:Create(
+			CalcWindow,
+			TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{
+				Size = UDim2.new(0, 8, 0, 8),
+				Position = shrinkPos,
+			}
+		)
+		closeTw:Play()
+		closeTw.Completed:Connect(function()
+			if calcAnimToken == myToken and not State.CalculatorOpen then
+				CalcWindow.Visible = false
+			end
+		end)
+	end
+end
+
+CalcCloseBtn.MouseButton1Click:Connect(function()
+	setCalculatorVisible(false)
+end)
+
+--------------------------------------------------
+-- ปุ่มฟังก์ชันหมวดหมู่ สคริปรวม
+--------------------------------------------------
+local function resetHoverAnchor()
+	State.HoverCFrame = nil
+end
+
+local function applyCameraOrientedFlight(char, hum, root, dt, customSpeed, isMM2)
+	local cam = getCamera()
+	if not cam or not root or not hum then return end
+	local moveDir = hum.MoveDirection
+	local speed = customSpeed or (State.SpeedEnabled and math.min(State.SpeedValue, 800) or 50)
+	local lookVec = cam.CFrame.LookVector
+	local flatLook = Vector3.new(lookVec.X, 0, lookVec.Z)
+	if flatLook.Magnitude < 0.01 then
+		flatLook = root.CFrame.LookVector
+	else
+		flatLook = flatLook.Unit
+	end
+
+	local anchorRef = isMM2 and State.MM2HoverCFrame or State.HoverCFrame
+	if moveDir.Magnitude > 0.05 then
+		if isMM2 then
+			State.MM2HoverCFrame = nil
+		else
+			State.HoverCFrame = nil
+		end
+		local forwardDot = moveDir:Dot(flatLook)
+		local verticalFactor = (forwardDot > 0.15) and (lookVec.Y * forwardDot * 1.45) or 0
+		local dir = Vector3.new(moveDir.X, verticalFactor, moveDir.Z)
+		dir = dir.Magnitude > 0.01 and dir.Unit or flatLook
+		local nextPos = root.Position + dir * speed * dt
+		root.CFrame = CFrame.lookAt(nextPos, nextPos + flatLook)
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+	else
+		if not anchorRef then
+			anchorRef = CFrame.lookAt(root.Position, root.Position + flatLook)
+		else
+			anchorRef = CFrame.lookAt(anchorRef.Position, anchorRef.Position + flatLook)
+		end
+		if isMM2 then
+			State.MM2HoverCFrame = anchorRef
+		else
+			State.HoverCFrame = anchorRef
+		end
+		root.CFrame = anchorRef
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+	end
+end
+
+local function setCharPartsCollide(char, canCollide, includeVerticalWhileFlying)
+	if not char then return end
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") then
+			if canCollide then
+				if part.Name ~= "HumanoidRootPart" then
+					part.CanCollide = true
+				end
+			else
+				part.CanCollide = false
+				if includeVerticalWhileFlying then
+					part.AssemblyLinearVelocity = Vector3.zero
+				end
+			end
+		end
+	end
+end
+
+makeToggle(PageGeneral, "บิน (ตามทิศหน้าจอ)", Color3.fromRGB(255, 115, 20), function(on)
+	State.Fly = on
+	resetHoverAnchor()
+end)
+
+makeNumberRow(PageGeneral, "วิ่งไว (1-800)", State.SpeedValue, 1, 800,
+	function(on)
+		State.SpeedEnabled = on
+		local hum = getHumanoid(getChar())
+		if hum then hum.WalkSpeed = on and State.SpeedValue or 16 end
+	end,
+	function(val)
+		State.SpeedValue = val
+		local hum = getHumanoid(getChar())
+		if hum and State.SpeedEnabled then hum.WalkSpeed = val end
+	end
+)
+
+makeNumberRow(PageGeneral, "กระโดดสูง (1-800)", State.JumpValue, 1, 800,
+	function(on)
+		State.JumpEnabled = on
+		local hum = getHumanoid(getChar())
+		if hum then
+			hum.UseJumpPower = true
+			hum.JumpPower = on and State.JumpValue or 50
+		end
+	end,
+	function(val)
+		State.JumpValue = val
+		local hum = getHumanoid(getChar())
+		if hum and State.JumpEnabled then
+			hum.UseJumpPower = true
+			hum.JumpPower = val
+		end
+	end
+)
+
+makeToggle(PageGeneral, "กระโดดไม่จำกัด", Color3.fromRGB(255, 115, 20), function(on)
+	State.InfJump = on
+end)
+
+UserInputService.JumpRequest:Connect(function()
+	if State.InfJump then
+		local hum = getHumanoid(getChar())
+		if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+	end
+end)
+
+makeToggle(PageGeneral, "ทะลุกำแพง", Color3.fromRGB(255, 115, 20), function(on)
+	State.Noclip = on
+	if not on and not State.MM2Noclip then
+		setCharPartsCollide(getChar(), true, false)
+	end
+end)
+
+local calcToggleBtn = Instance.new("TextButton")
+calcToggleBtn.Size = UDim2.new(1, -6, 0, 38)
+calcToggleBtn.BackgroundColor3 = Color3.fromRGB(26, 26, 34)
+calcToggleBtn.TextColor3 = Color3.fromRGB(240, 240, 245)
+calcToggleBtn.Font = Enum.Font.GothamBold
+calcToggleBtn.TextSize = 13
+calcToggleBtn.Text = "เครื่องคิดเลข : OFF"
+calcToggleBtn.Parent = PageGeneral
+Instance.new("UICorner", calcToggleBtn).CornerRadius = UDim.new(0, 8)
+local calcBtnStroke = Instance.new("UIStroke", calcToggleBtn)
+calcBtnStroke.Color = Color3.fromRGB(55, 55, 70)
+calcBtnStroke.Thickness = 1
+
+setCalculatorToggleState = function(isOn)
+	calcToggleBtn.Text = "เครื่องคิดเลข" .. (isOn and " : ON" or " : OFF")
+	calcToggleBtn.BackgroundColor3 = isOn and Color3.fromRGB(255, 145, 35) or Color3.fromRGB(26, 26, 34)
+	calcToggleBtn.TextColor3 = isOn and Color3.fromRGB(15, 15, 15) or Color3.fromRGB(240, 240, 245)
+end
+
+calcToggleBtn.MouseButton1Click:Connect(function()
+	setCalculatorVisible(not State.CalculatorOpen)
+end)
+
+makeToggle(PageGeneral, "ซูมได้ไม่จำกัด", Color3.fromRGB(255, 115, 20), function(on)
+	State.UnlimitedZoom = on
+	pcall(function()
+		player.CameraMaxZoomDistance = on and 100000 or 400
+		player.CameraMinZoomDistance = 0.5
+		local cam = getCamera()
+		if cam then
+			cam.CameraMaxZoomDistance = on and 100000 or 400
+			cam.CameraMinZoomDistance = 0.5
+		end
+	end)
+end)
+
+--------------------------------------------------
+-- หมวดหมู่ภาพสวย (เงา, แสงแดด, หมอก, ภาพสมจริง 4K Ultra)
+--------------------------------------------------
+local function updateVisualEffects()
+	pcall(function()
+		Lighting.GlobalShadows = State.VisualShadow or State.VisualRealistic4K or SavedLighting.GlobalShadows
+		if State.VisualFog then
+			Lighting.FogStart = 20
+			Lighting.FogEnd = 240
+			Lighting.FogColor = Color3.fromRGB(190, 205, 225)
+		elseif not State.VisualRealistic4K then
+			Lighting.FogStart = SavedLighting.FogStart
+			Lighting.FogEnd = SavedLighting.FogEnd
+			Lighting.FogColor = SavedLighting.FogColor
+		end
+
+		local sunRay = Lighting:FindFirstChild("FFH4X_SunRays")
+		if State.VisualSunlight or State.VisualRealistic4K then
+			if not sunRay then
+				sunRay = Instance.new("SunRaysEffect")
+				sunRay.Name = "FFH4X_SunRays"
+				sunRay.Parent = Lighting
+			end
+			sunRay.Intensity = State.VisualRealistic4K and 0.25 or 0.16
+			sunRay.Spread = 0.75
+		elseif sunRay then
+			sunRay:Destroy()
+		end
+
+		local cc = Lighting:FindFirstChild("FFH4X_ColorCorrection")
+		local bloom = Lighting:FindFirstChild("FFH4X_Bloom")
+		if State.VisualRealistic4K then
+			Lighting.Brightness = 3
+			Lighting.ClockTime = 14.5
+			Lighting.Ambient = Color3.fromRGB(90, 95, 105)
+			Lighting.OutdoorAmbient = Color3.fromRGB(130, 135, 145)
+			if not cc then
+				cc = Instance.new("ColorCorrectionEffect")
+				cc.Name = "FFH4X_ColorCorrection"
+				cc.Parent = Lighting
+			end
+			cc.Contrast = 0.18
+			cc.Saturation = 0.16
+			cc.TintColor = Color3.fromRGB(255, 250, 242)
+
+			if not bloom then
+				bloom = Instance.new("BloomEffect")
+				bloom.Name = "FFH4X_Bloom"
+				bloom.Parent = Lighting
+			end
+			bloom.Intensity = 0.45
+			bloom.Threshold = 1.0
+			bloom.Size = 24
+		else
+			Lighting.Brightness = SavedLighting.Brightness
+			Lighting.ClockTime = SavedLighting.ClockTime
+			Lighting.Ambient = SavedLighting.Ambient
+			Lighting.OutdoorAmbient = SavedLighting.OutdoorAmbient
+			if cc then cc:Destroy() end
+			if bloom then bloom:Destroy() end
+		end
+	end)
+end
+
+makeToggle(PageVisual, "เงา", Color3.fromRGB(255, 195, 45), function(on)
+	State.VisualShadow = on
+	updateVisualEffects()
+end)
+
+makeToggle(PageVisual, "แสงแดด (พระอาทิตย์ + ลำแสง)", Color3.fromRGB(255, 195, 45), function(on)
+	State.VisualSunlight = on
+	updateVisualEffects()
+end)
+
+makeToggle(PageVisual, "หมอก (หมอกบางๆ)", Color3.fromRGB(255, 195, 45), function(on)
+	State.VisualFog = on
+	updateVisualEffects()
+end)
+
+makeToggle(PageVisual, "ภาพสมจริง (ระดับ 4K Ultra)", Color3.fromRGB(255, 195, 45), function(on)
+	State.VisualRealistic4K = on
+	updateVisualEffects()
+end)
+
+--------------------------------------------------
+-- ระบบฟริ้นคนแบบเต็มกำลัง (Dual-Step Velocity Pulse + Multi-Part Collision Sweep + Auto Return)
+--------------------------------------------------
+local FlingState = {
+	Active = false,
+	TargetPlayer = nil,
+	HeartbeatConn = nil,
+	SteppedConn = nil,
+	BodySpin = nil,
+	BodyThrust = nil,
+	OldCameraSubject = nil,
+	SavedReturnCFrame = nil,
+	OriginalPropMap = {},
+}
+
+local function restoreOwnPhysics(char, hum, root)
+	if FlingState.BodySpin then
+		pcall(function() FlingState.BodySpin:Destroy() end)
+		FlingState.BodySpin = nil
+	end
+	if FlingState.BodyThrust then
+		pcall(function() FlingState.BodyThrust:Destroy() end)
+		FlingState.BodyThrust = nil
+	end
+	if char then
+		for _, part in ipairs(char:GetDescendants()) do
+			if part:IsA("BasePart") then
+				local saved = FlingState.OriginalPropMap[part]
+				if saved then
+					pcall(function()
+						part.CustomPhysicalProperties = saved
+					end)
+				else
+					pcall(function()
+						part.CustomPhysicalProperties = nil
+					end)
+				end
+			end
+		end
+	end
+	table.clear(FlingState.OriginalPropMap)
+
+	if root then
+		pcall(function()
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+		end)
+	end
+	if hum then
+		pcall(function()
+			hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
+			hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
+			hum.PlatformStand = false
+			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end)
+	end
+	local cam = getCamera()
+	if cam and hum then
+		pcall(function()
+			cam.CameraSubject = hum
+		end)
+	end
+end
+
+local function stopFling(statusLabel)
+	FlingState.Active = false
+	FlingState.TargetPlayer = nil
+	if FlingState.HeartbeatConn then
+		FlingState.HeartbeatConn:Disconnect()
+		FlingState.HeartbeatConn = nil
+	end
+	if FlingState.SteppedConn then
+		FlingState.SteppedConn:Disconnect()
+		FlingState.SteppedConn = nil
+	end
+
+	local char = getChar()
+	local hum = getHumanoid(char)
+	local root = getRoot(char)
+	restoreOwnPhysics(char, hum, root)
+
+	if root and FlingState.SavedReturnCFrame then
+		pcall(function()
+			root.CFrame = FlingState.SavedReturnCFrame
+		end)
+	end
+	FlingState.SavedReturnCFrame = nil
+
+	if statusLabel then
+		statusLabel.Text = "สถานะ: หยุดทำงานแล้ว"
+		statusLabel.TextColor3 = Color3.fromRGB(200, 205, 220)
+	end
+end
+
+local function getBestTargetPart(targetChar)
+	if not targetChar then return nil end
+	return targetChar:FindFirstChild("HumanoidRootPart")
+		or targetChar:FindFirstChild("UpperTorso")
+		or targetChar:FindFirstChild("Torso")
+		or targetChar:FindFirstChild("Head")
+end
+
+local function applyUltraFlingStep(char, hum, root, targetChar, dt, isPhysicsStep)
+	local targetRoot = getBestTargetPart(targetChar)
+	local targetHum = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
+	if not targetRoot or not targetRoot.Parent then return false end
+
+	if targetHum and targetHum.Health <= 0 then
+		return false
+	end
+
+	local tVel = targetRoot.AssemblyLinearVelocity
+	local stepDt = math.clamp(dt or 0.016, 0.005, 0.05)
+
+	local predictedPos = targetRoot.Position + Vector3.new(
+		tVel.X * stepDt * 3.8,
+		tVel.Y * stepDt * 2.4,
+		tVel.Z * stepDt * 3.8
+	)
+
+	local tickAngle = os.clock() * 85
+	local sweepRadius = (tVel.Magnitude > 2) and 1.15 or 0.55
+	local sweepOffset = Vector3.new(
+		math.cos(tickAngle) * sweepRadius,
+		math.sin(tickAngle * 0.7) * 0.65,
+		math.sin(tickAngle) * sweepRadius
+	)
+
+	local impactPos = predictedPos + sweepOffset
+
+	pcall(function()
+		hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+		hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+		hum.PlatformStand = true
+
+		if targetHum and targetHum.Sit then
+			targetHum.Sit = false
+		end
+
+		for _, part in ipairs(char:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = true
+				part.Massless = false
+				if FlingState.OriginalPropMap[part] == nil then
+					FlingState.OriginalPropMap[part] = part.CustomPhysicalProperties or false
+				end
+				part.CustomPhysicalProperties = PhysicalProperties.new(100, 0, 1, 100, 100)
+			end
+		end
+
+		if not FlingState.BodySpin or FlingState.BodySpin.Parent ~= root then
+			if FlingState.BodySpin then FlingState.BodySpin:Destroy() end
+			local bav = Instance.new("BodyAngularVelocity")
+			bav.Name = "FFH4X_UltraSpin"
+			bav.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+			bav.P = math.huge
+			bav.AngularVelocity = Vector3.new(25000, 25000, 25000)
+			bav.Parent = root
+			FlingState.BodySpin = bav
+		end
+
+		if not FlingState.BodyThrust or FlingState.BodyThrust.Parent ~= root then
+			if FlingState.BodyThrust then FlingState.BodyThrust:Destroy() end
+			local bv = Instance.new("BodyVelocity")
+			bv.Name = "FFH4X_UltraImpulse"
+			bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+			bv.P = math.huge
+			bv.Parent = root
+			FlingState.BodyThrust = bv
+		end
+
+		local spinRot = CFrame.Angles(tickAngle, tickAngle * 1.3, tickAngle * 0.8)
+		root.CFrame = CFrame.new(impactPos) * spinRot
+
+		local outwardDir = Vector3.new(math.cos(tickAngle), 0.72, math.sin(tickAngle)).Unit
+		local flingVelocity = Vector3.new(
+			outwardDir.X * 14500 + tVel.X * 35,
+			12500 + math.max(tVel.Y * 25, 0),
+			outwardDir.Z * 14500 + tVel.Z * 35
+		)
+
+		if isPhysicsStep then
+			FlingState.BodyThrust.Velocity = flingVelocity
+			root.AssemblyLinearVelocity = flingVelocity
+			root.AssemblyAngularVelocity = Vector3.new(25000, 25000, 25000)
+		else
+			FlingState.BodyThrust.Velocity = Vector3.new(tVel.X, 4500, tVel.Z)
+			root.AssemblyLinearVelocity = flingVelocity
+			root.AssemblyAngularVelocity = Vector3.new(25000, 25000, 25000)
+		end
+	end)
+
+	return true
+end
+
+local function startFlingTarget(targetPlayer, statusLabel)
+	stopFling(nil)
+	if not targetPlayer or not targetPlayer.Parent then
+		if statusLabel then
+			statusLabel.Text = "สถานะ: ไม่พบผู้เล่นเป้าหมาย"
+			statusLabel.TextColor3 = Color3.fromRGB(255, 110, 110)
+		end
+		return
+	end
+
+	local startChar = getChar()
+	local startRoot = getRoot(startChar)
+	if startRoot then
+		FlingState.SavedReturnCFrame = startRoot.CFrame
+	end
+
+	FlingState.Active = true
+	FlingState.TargetPlayer = targetPlayer
+	if statusLabel then
+		statusLabel.Text = "สถานะ: กำลังฟริ้นแรงสูง -> " .. targetPlayer.DisplayName
+		statusLabel.TextColor3 = Color3.fromRGB(255, 190, 65)
+	end
+
+	pcall(function()
+		local cam = getCamera()
+		local tHum = targetPlayer.Character and targetPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if cam and tHum then
+			cam.CameraSubject = tHum
+		end
+	end)
+
+	FlingState.SteppedConn = RunService.Stepped:Connect(function(_, dt)
+		if not FlingState.Active then return end
+		local tp = FlingState.TargetPlayer
+		if not tp or not tp.Parent or not tp.Character then
+			stopFling(statusLabel)
+			return
+		end
+		local char = getChar()
+		local hum = getHumanoid(char)
+		local root = getRoot(char)
+		if not char or not hum or not root then return end
+
+		local ok = applyUltraFlingStep(char, hum, root, tp.Character, dt, true)
+		if not ok then
+			if statusLabel then
+				statusLabel.Text = "สถานะ: เป้าหมายกระเด็น/ตายแล้ว (" .. tp.DisplayName .. ")"
+				statusLabel.TextColor3 = Color3.fromRGB(95, 235, 145)
+			end
+			stopFling(nil)
+		end
+	end)
+
+	FlingState.HeartbeatConn = RunService.Heartbeat:Connect(function(dt)
+		if not FlingState.Active then return end
+		local tp = FlingState.TargetPlayer
+		if not tp or not tp.Parent or not tp.Character then
+			stopFling(statusLabel)
+			return
+		end
+		local char = getChar()
+		local hum = getHumanoid(char)
+		local root = getRoot(char)
+		if not char or not hum or not root then return end
+
+		local targetRoot = getBestTargetPart(tp.Character)
+		if targetRoot and (targetRoot.Position.Y < -350 or targetRoot.AssemblyLinearVelocity.Magnitude > 450) then
+			if statusLabel then
+				statusLabel.Text = "สถานะ: ฟริ้นสำเร็จ! (" .. tp.DisplayName .. ")"
+				statusLabel.TextColor3 = Color3.fromRGB(95, 235, 145)
+			end
+			stopFling(nil)
+			return
+		end
+
+		applyUltraFlingStep(char, hum, root, tp.Character, dt, false)
+	end)
+end
+
+do
+	PageFling:ClearAllChildren()
+
+	local flingLayout = Instance.new("UIListLayout")
+	flingLayout.Padding = UDim.new(0, 8)
+	flingLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	flingLayout.Parent = PageFling
+
+	local statusLabel = Instance.new("TextLabel")
+	statusLabel.Size = UDim2.new(1, -6, 0, 28)
+	statusLabel.BackgroundColor3 = Color3.fromRGB(24, 24, 32)
+	statusLabel.TextColor3 = Color3.fromRGB(200, 205, 220)
+	statusLabel.Font = Enum.Font.GothamBold
+	statusLabel.TextSize = 12
+	statusLabel.Text = "สถานะ: พร้อมใช้งาน (โหมดฟริ้นแรงพิเศษ)"
+	statusLabel.Parent = PageFling
+	Instance.new("UICorner", statusLabel).CornerRadius = UDim.new(0, 7)
+
+	local actionRow = Instance.new("Frame")
+	actionRow.Size = UDim2.new(1, -6, 0, 36)
+	actionRow.BackgroundTransparency = 1
+	actionRow.Parent = PageFling
+
+	local stopBtn = Instance.new("TextButton")
+	stopBtn.Size = UDim2.new(0.48, 0, 1, 0)
+	stopBtn.Position = UDim2.new(0, 0, 0, 0)
+	stopBtn.BackgroundColor3 = Color3.fromRGB(190, 38, 62)
+	stopBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	stopBtn.Font = Enum.Font.GothamBold
+	stopBtn.TextSize = 12
+	stopBtn.Text = "หยุดฉุกเฉิน"
+	stopBtn.Parent = actionRow
+	Instance.new("UICorner", stopBtn).CornerRadius = UDim.new(0, 7)
+
+	local refreshBtn = Instance.new("TextButton")
+	refreshBtn.Size = UDim2.new(0.48, 0, 1, 0)
+	refreshBtn.Position = UDim2.new(0.52, 0, 0, 0)
+	refreshBtn.BackgroundColor3 = Color3.fromRGB(40, 42, 56)
+	refreshBtn.TextColor3 = Color3.fromRGB(240, 242, 250)
+	refreshBtn.Font = Enum.Font.GothamBold
+	refreshBtn.TextSize = 12
+	refreshBtn.Text = "รีเฟรชรายชื่อ"
+	refreshBtn.Parent = actionRow
+	Instance.new("UICorner", refreshBtn).CornerRadius = UDim.new(0, 7)
+
+	stopBtn.MouseButton1Click:Connect(function()
+		stopFling(statusLabel)
+	end)
+
+	local antiFlingToggle = makeToggle(PageFling, "ป้องกันการโดนฟริ้น/เตะ", Color3.fromRGB(70, 200, 140), function(on)
+		State.AntiFling = on
+	end)
+	antiFlingToggle.Size = UDim2.new(1, -6, 0, 34)
+
+	local playerListContainer = Instance.new("Frame")
+	playerListContainer.Size = UDim2.new(1, -6, 0, 0)
+	playerListContainer.AutomaticSize = Enum.AutomaticSize.Y
+	playerListContainer.BackgroundTransparency = 1
+	playerListContainer.Parent = PageFling
+
+	local listLayout = Instance.new("UIListLayout")
+	listLayout.Padding = UDim.new(0, 6)
+	listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	listLayout.Parent = playerListContainer
+
+	rebuildPlayerList = function()
+		for _, child in ipairs(playerListContainer:GetChildren()) do
+			if child:IsA("Frame") then
+				child:Destroy()
+			end
+		end
+
+		local orderIndex = 0
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= player then
+				orderIndex += 1
+				local item = Instance.new("Frame")
+				item.Size = UDim2.new(1, 0, 0, 42)
+				item.LayoutOrder = orderIndex
+				item.BackgroundColor3 = Color3.fromRGB(26, 26, 34)
+				item.Parent = playerListContainer
+				Instance.new("UICorner", item).CornerRadius = UDim.new(0, 8)
+
+				local avatar = Instance.new("ImageLabel")
+				avatar.Size = UDim2.new(0, 32, 0, 32)
+				avatar.Position = UDim2.new(0, 5, 0.5, -16)
+				avatar.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+				avatar.Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(plr.UserId) .. "&w=150&h=150"
+				avatar.Parent = item
+				Instance.new("UICorner", avatar).CornerRadius = UDim.new(1, 0)
+
+				local nameLbl = Instance.new("TextLabel")
+				nameLbl.Size = UDim2.new(1, -112, 1, 0)
+				nameLbl.Position = UDim2.new(0, 43, 0, 0)
+				nameLbl.BackgroundTransparency = 1
+				nameLbl.Text = plr.DisplayName .. " (@" .. plr.Name .. ")"
+				nameLbl.TextColor3 = Color3.fromRGB(240, 240, 248)
+				nameLbl.Font = Enum.Font.GothamBold
+				nameLbl.TextSize = 11
+				nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+				nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+				nameLbl.Parent = item
+
+				local flingBtn = Instance.new("TextButton")
+				flingBtn.Size = UDim2.new(0, 62, 0, 30)
+				flingBtn.Position = UDim2.new(1, -68, 0.5, -15)
+				flingBtn.BackgroundColor3 = Color3.fromRGB(255, 55, 85)
+				flingBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+				flingBtn.Font = Enum.Font.GothamBold
+				flingBtn.TextSize = 12
+				flingBtn.Text = "พริ้น"
+				flingBtn.Parent = item
+				Instance.new("UICorner", flingBtn).CornerRadius = UDim.new(0, 7)
+
+				flingBtn.MouseButton1Click:Connect(function()
+					startFlingTarget(plr, statusLabel)
+				end)
+			end
+		end
+	end
+
+	refreshBtn.MouseButton1Click:Connect(function()
+		rebuildPlayerList()
+	end)
+
+	Players.PlayerRemoving:Connect(function(leftPlr)
+		if FlingState.TargetPlayer == leftPlr then
+			stopFling(statusLabel)
+		end
+		if PageFling.Visible then
+			rebuildPlayerList()
+		end
+	end)
+
+	player.CharacterAdded:Connect(function()
+		if FlingState.Active and FlingState.TargetPlayer then
+			task.wait(0.35)
+			startFlingTarget(FlingState.TargetPlayer, statusLabel)
+		end
+	end)
+end
+
+--------------------------------------------------
+-- หมวดหมู่ MM2 (Murder Mystery 2)
+--------------------------------------------------
+local MM2EspFolder = Instance.new("Folder")
+MM2EspFolder.Name = "FFH4X_MM2_ESP"
+MM2EspFolder.Parent = Workspace
+
+local function hasToolNamed(plr, keyword)
+	if not plr then return false end
+	local lowerKey = string.lower(keyword)
+	local containers = {
+		plr:FindFirstChild("Backpack"),
+		plr.Character,
+	}
+	for _, container in ipairs(containers) do
+		if container then
+			for _, item in ipairs(container:GetChildren()) do
+				if item:IsA("Tool") then
+					local n = string.lower(item.Name)
+					if string.find(n, lowerKey, 1, true) then
+						return true
+					end
+				end
+			end
+		end
+	end
+	return false
+end
+
+local function findToolByKeyword(plr, keyword)
+	if not plr then return nil end
+	local lowerKey = string.lower(keyword)
+	local containers = {
+		plr.Character,
+		plr:FindFirstChild("Backpack"),
+	}
+	for _, container in ipairs(containers) do
+		if container then
+			for _, item in ipairs(container:GetChildren()) do
+				if item:IsA("Tool") then
+					local n = string.lower(item.Name)
+					if string.find(n, lowerKey, 1, true) then
+						return item
+					end
+				end
+			end
+		end
+	end
+	return nil
+end
+
+local function getPlayerMM2RoleColor(plr)
+	local hasGun = hasToolNamed(plr, "gun") or hasToolNamed(plr, "revolver") or hasToolNamed(plr, "ปืน")
+	local hasKnife = hasToolNamed(plr, "knife") or hasToolNamed(plr, "blade") or hasToolNamed(plr, "มีด")
+
+	-- มีปืน = น้ำเงิน, มีมีด = แดง, ไม่มีไอเทม = เขียว
+	if hasGun then
+		return Color3.fromRGB(45, 135, 255), "GUN"
+	elseif hasKnife then
+		return Color3.fromRGB(255, 55, 65), "KNIFE"
+	else
+		return Color3.fromRGB(55, 235, 115), "INNOCENT"
+	end
+end
+
+local function clearMM2ESP()
+	MM2EspFolder:ClearAllChildren()
+end
+
+local function updateMM2RoleESP()
+	if not State.MM2RoleESP then
+		clearMM2ESP()
+		return
+	end
+
+	local activeTags = {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player and plr.Character and plr.Character.Parent then
+			local tagName = "ESP_" .. tostring(plr.UserId)
+			activeTags[tagName] = true
+
+			local espHolder = MM2EspFolder:FindFirstChild(tagName)
+			if not espHolder then
+				espHolder = Instance.new("Folder")
+				espHolder.Name = tagName
+				espHolder.Parent = MM2EspFolder
+			end
+
+			local hl = espHolder:FindFirstChildOfClass("Highlight")
+			if not hl then
+				hl = Instance.new("Highlight")
+				hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+				hl.FillTransparency = 0.35
+				hl.OutlineTransparency = 0
+				hl.Parent = espHolder
+			end
+
+			local color3, roleText = getPlayerMM2RoleColor(plr)
+			hl.Adornee = plr.Character
+			hl.FillColor = color3
+			hl.OutlineColor = color3
+
+			local root = getRoot(plr.Character)
+			local bb = espHolder:FindFirstChildOfClass("BillboardGui")
+			if not bb and root then
+				bb = Instance.new("BillboardGui")
+				bb.Size = UDim2.new(0, 140, 0, 26)
+				bb.StudsOffset = Vector3.new(0, 3.3, 0)
+				bb.AlwaysOnTop = true
+				bb.Adornee = root
+				bb.Parent = espHolder
+
+				local lbl = Instance.new("TextLabel")
+				lbl.Name = "RoleLabel"
+				lbl.Size = UDim2.new(1, 0, 1, 0)
+				lbl.BackgroundTransparency = 1
+				lbl.Font = Enum.Font.GothamBlack
+				lbl.TextSize = 12
+				lbl.TextStrokeTransparency = 0.2
+				lbl.Parent = bb
+			end
+
+			if bb and root then
+				bb.Adornee = root
+				local lbl = bb:FindFirstChild("RoleLabel")
+				if lbl then
+					lbl.Text = plr.DisplayName .. " [" .. roleText .. "]"
+					lbl.TextColor3 = color3
+				end
+			end
+		end
+	end
+
+	for _, child in ipairs(MM2EspFolder:GetChildren()) do
+		if not activeTags[child.Name] then
+			child:Destroy()
+		end
+	end
+end
+
+local function findMurdererPlayer()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player then
+			if hasToolNamed(plr, "knife") or hasToolNamed(plr, "blade") or hasToolNamed(plr, "มีด") then
+				return plr
+			end
+		end
+	end
+	return nil
+end
+
+local function triggerKnifeDamageOnTarget(knifeTool, targetChar, targetRoot)
+	pcall(function()
+		if knifeTool and knifeTool.Parent ~= player.Character and player.Character then
+			knifeTool.Parent = player.Character
+		end
+		if knifeTool and knifeTool:IsA("Tool") then
+			pcall(function() knifeTool:Activate() end)
+		end
+		local myRoot = getRoot(getChar())
+		if myRoot and targetRoot then
+			for _, part in ipairs(targetChar:GetDescendants()) do
+				if part:IsA("BasePart") then
+					pcall(function()
+						firetouchinterest(myRoot, part, 0)
+						firetouchinterest(myRoot, part, 1)
+					end)
+				end
+			end
+		end
+		for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+			if obj:IsA("RemoteEvent") then
+				local n = string.lower(obj.Name)
+				if string.find(n, "stab") or string.find(n, "knife") or string.find(n, "slash") or string.find(n, "hit") or string.find(n, "damage") then
+					pcall(function()
+						obj:FireServer(targetChar, targetRoot, targetRoot.Position)
+					end)
+				end
+			end
+		end
+	end)
+end
+
+local function triggerGunDamageOnTarget(gunTool, targetChar, targetRoot)
+	pcall(function()
+		if gunTool and gunTool.Parent ~= player.Character and player.Character then
+			gunTool.Parent = player.Character
+		end
+		if gunTool and gunTool:IsA("Tool") then
+			pcall(function() gunTool:Activate() end)
+		end
+		for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+			if obj:IsA("RemoteEvent") then
+				local n = string.lower(obj.Name)
+				if string.find(n, "shoot") or string.find(n, "gun") or string.find(n, "fire") or string.find(n, "ray") or string.find(n, "bullet") or string.find(n, "hit") then
+					pcall(function()
+						obj:FireServer(targetRoot.Position, targetRoot, targetChar)
+					end)
+				end
+			end
+		end
+	end)
+end
+
+local function isDroppedGunName(nameStr)
+	local n = string.lower(tostring(nameStr or ""))
+	return n == "gundrop"
+		or n == "gunrop"
+		or n == "gunpickup"
+		or n == "droppedgun"
+		or string.find(n, "gundrop", 1, true) ~= nil
+		or string.find(n, "gunpickup", 1, true) ~= nil
+		or string.find(n, "droppedgun", 1, true) ~= nil
+		or string.find(n, "gun", 1, true) ~= nil
+		or string.find(n, "revolver", 1, true) ~= nil
+		or string.find(n, "sheriff", 1, true) ~= nil
+		or string.find(n, "ปืน", 1, true) ~= nil
+end
+
+local function isPlayerCharacterPartOrTool(obj)
+	if not obj then return false end
+	local modelAncestor = obj:IsA("Model") and obj or obj:FindFirstAncestorOfClass("Model")
+	if modelAncestor and Players:GetPlayerFromCharacter(modelAncestor) then
+		return true
+	end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character and obj:IsDescendantOf(plr.Character) then
+			return true
+		end
+		local bp = plr:FindFirstChild("Backpack")
+		if bp and obj:IsDescendantOf(bp) then
+			return true
+		end
+	end
+	return false
+end
+
+-- คืนค่า true เฉพาะเมื่อเป็นไอเทมปืนที่ดรอปอยู่บนพื้น/ในแมพ (ไม่อยู่ในตัวละครผู้เล่นหรือ Backpack ของผู้เล่น)
+local function isDroppedGunItem(toolObj, partObj)
+	if not partObj or not partObj:IsA("BasePart") or not partObj.Parent then
+		return false
+	end
+	if not partObj:IsDescendantOf(Workspace) then
+		return false
+	end
+	if isPlayerCharacterPartOrTool(partObj) then
+		return false
+	end
+	if toolObj then
+		if not toolObj:IsA("Tool") or not toolObj.Parent then
+			return false
+		end
+		if isPlayerCharacterPartOrTool(toolObj) then
+			return false
+		end
+		-- Tool ที่ดรอปในแมพมักอยู่ภายใต้ Workspace โดยตรงหรือในโฟลเดอร์ดรอปของแมพ (ไม่ใช่ใต้โมเดลตัวละครผู้เล่น)
+		return isDroppedGunName(toolObj.Name) or isDroppedGunName(partObj.Name)
+	end
+	return isDroppedGunName(partObj.Name)
+end
+
+local function collectDroppedGunTargets()
+	local targets = {}
+	local seen = {}
+
+	local function addDroppedTarget(toolObj, partObj)
+		if not isDroppedGunItem(toolObj, partObj) then
+			return
+		end
+		local key = tostring(partObj:GetDebugId())
+		if not seen[key] then
+			seen[key] = true
+			table.insert(targets, {
+				tool = toolObj,
+				part = partObj,
+			})
+		end
+	end
+
+	for _, obj in ipairs(Workspace:GetDescendants()) do
+		if obj:IsA("Tool") then
+			if not isPlayerCharacterPartOrTool(obj) and isDroppedGunName(obj.Name) then
+				local handle = obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart")
+				addDroppedTarget(obj, handle)
+			end
+		elseif obj:IsA("BasePart") or obj:IsA("MeshPart") then
+			if not isPlayerCharacterPartOrTool(obj) then
+				local parentTool = obj:FindFirstAncestorOfClass("Tool")
+				if parentTool then
+					if not isPlayerCharacterPartOrTool(parentTool) and (isDroppedGunName(parentTool.Name) or isDroppedGunName(obj.Name)) then
+						addDroppedTarget(parentTool, obj)
+					end
+				elseif isDroppedGunName(obj.Name) then
+					addDroppedTarget(nil, obj)
+				end
+			end
+		end
+	end
+
+	return targets
+end
+
+local function pullDroppedGunOnly(targetEntry, myChar, myRoot)
+	local part = targetEntry.part
+	local tool = targetEntry.tool
+	if not isDroppedGunItem(tool, part) or not myRoot then
+		return
+	end
+
+	local pullPos = (myRoot.CFrame * CFrame.new(0, 1.2, -1.8)).Position
+
+	pcall(function()
+		part.Anchored = false
+		part.CanCollide = false
+		part.AssemblyLinearVelocity = Vector3.zero
+		part.AssemblyAngularVelocity = Vector3.zero
+		part.CFrame = CFrame.new(pullPos)
+
+		if tool and tool:IsA("Tool") and not isPlayerCharacterPartOrTool(tool) then
+			for _, desc in ipairs(tool:GetDescendants()) do
+				if desc:IsA("BasePart") and not isPlayerCharacterPartOrTool(desc) then
+					desc.Anchored = false
+					desc.CanCollide = false
+					desc.AssemblyLinearVelocity = Vector3.zero
+					desc.CFrame = CFrame.new(pullPos)
+				end
+			end
+		end
+
+		if firetouchinterest then
+			firetouchinterest(myRoot, part, 0)
+			firetouchinterest(myRoot, part, 1)
+		end
+
+		if tool and tool:IsA("Tool") and tool.Parent == Workspace and myChar then
+			local backpack = player:FindFirstChild("Backpack")
+			tool.Parent = backpack or myChar
+		end
+	end)
+end
+
+local function runMM2AutoGun()
+	local myChar = getChar()
+	local myRoot = getRoot(myChar)
+	if not myRoot then return end
+
+	local targets = collectDroppedGunTargets()
+	for _, entry in ipairs(targets) do
+		pullDroppedGunOnly(entry, myChar, myRoot)
+	end
+end
+
+local function copyItemFromHolder(keyword)
+	local backpack = player:FindFirstChild("Backpack")
+	local char = getChar()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player then
+			local sourceTool = findToolByKeyword(plr, keyword)
+			if sourceTool then
+				local cloneOk = false
+				pcall(function()
+					local cloned = sourceTool:Clone()
+					if cloned and cloned:IsA("Tool") then
+						cloned.Parent = backpack or char
+						cloneOk = true
+					end
+				end)
+				if not cloneOk then
+					pcall(function()
+						if sourceTool:IsA("Tool") and (char or backpack) then
+							local origParent = sourceTool.Parent
+							sourceTool.Parent = char or backpack
+							task.delay(0.15, function()
+								if sourceTool and sourceTool.Parent == (char or backpack) and origParent then
+									-- คงไว้ในมือหากเกมอนุญาต
+								end
+							end)
+						end
+					end)
+				end
+				break
+			end
+		end
+	end
+end
+
+makeToggle(PageMM2, "ตรวจจับบทบาท (ปืน=น้ำเงิน/มีด=แดง/ไม่มี=เขียว)", Color3.fromRGB(225, 45, 70), function(on)
+	State.MM2RoleESP = on
+	updateMM2RoleESP()
+end)
+
+makeNumberRow(PageMM2, "บิน MM2 (1-800)", State.MM2FlySpeed, 1, 800,
+	function(on)
+		State.MM2Fly = on
+		State.MM2HoverCFrame = nil
+	end,
+	function(val)
+		State.MM2FlySpeed = val
+	end
+)
+
+makeToggle(PageMM2, "ทะลุกำแพง MM2 (แนวนอน/บน/ล่าง)", Color3.fromRGB(225, 45, 70), function(on)
+	State.MM2Noclip = on
+	if not on and not State.Noclip then
+		setCharPartsCollide(getChar(), true, false)
+	end
+end)
+
+makeNumberRow(PageMM2, "วิ่งไว MM2 (1-800)", State.MM2SpeedValue, 1, 800,
+	function(on)
+		State.MM2SpeedEnabled = on
+		local hum = getHumanoid(getChar())
+		if hum then hum.WalkSpeed = on and State.MM2SpeedValue or 16 end
+	end,
+	function(val)
+		State.MM2SpeedValue = val
+		local hum = getHumanoid(getChar())
+		if hum and State.MM2SpeedEnabled then hum.WalkSpeed = val end
+	end
+)
+
+makeNumberRow(PageMM2, "กระโดดสูง MM2 (1-800)", State.MM2JumpValue, 1, 800,
+	function(on)
+		State.MM2JumpEnabled = on
+		local hum = getHumanoid(getChar())
+		if hum then
+			hum.UseJumpPower = true
+			hum.JumpPower = on and State.MM2JumpValue or 50
+		end
+	end,
+	function(val)
+		State.MM2JumpValue = val
+		local hum = getHumanoid(getChar())
+		if hum and State.MM2JumpEnabled then
+			hum.UseJumpPower = true
+			hum.JumpPower = val
+		end
+	end
+)
+
+makeToggle(PageMM2, "เก็บปืนอัตโนมัติ", Color3.fromRGB(225, 45, 70), function(on)
+	State.MM2AutoGun = on
+	if on then
+		runMM2AutoGun()
+	end
+end)
+
+makeToggle(PageMM2, "ปาดทีเดียวตายยกเซิฟ", Color3.fromRGB(225, 45, 70), function(on)
+	State.MM2KillAllKnife = on
+end)
+
+makeToggle(PageMM2, "ล็อคฆ่าตกร", Color3.fromRGB(225, 45, 70), function(on)
+	State.MM2AimMurderer = on
+	if not on then
+		local cam = getCamera()
+		local hum = getHumanoid(getChar())
+		if cam and hum then
+			pcall(function()
+				cam.CameraType = Enum.CameraType.Custom
+				cam.CameraSubject = hum
+			end)
+		end
+	end
+end)
+
+makeToggle(PageMM2, "ยิงฆ่าตกรทะลุกำแพง", Color3.fromRGB(225, 45, 70), function(on)
+	State.MM2WallbangMurderer = on
+end)
+
+makeToggle(PageMM2, "ก๊อปไอเทมมีด", Color3.fromRGB(225, 45, 70), function(on)
+	State.MM2CopyKnife = on
+	if on then
+		copyItemFromHolder("knife")
+	end
+end)
+
+makeToggle(PageMM2, "ก๊อปไอเทมปืน", Color3.fromRGB(225, 45, 70), function(on)
+	State.MM2CopyGun = on
+	if on then
+		copyItemFromHolder("gun")
+	end
+end)
+
+local lastEspTick = 0
+local lastActionTick = 0
+
+RunService.RenderStepped:Connect(function(dt)
+	local char = getChar()
+	local hum = getHumanoid(char)
+	local root = getRoot(char)
+	local now = os.clock()
+
+	if now - lastEspTick >= 0.25 then
+		lastEspTick = now
+		if State.MM2RoleESP then
+			updateMM2RoleESP()
+		elseif #MM2EspFolder:GetChildren() > 0 then
+			clearMM2ESP()
+		end
+	end
+
+	if char and hum and root then
+		if State.AntiFling and not FlingState.Active then
+			if root.AssemblyLinearVelocity.Magnitude > 140 then
+				root.AssemblyLinearVelocity = Vector3.zero
+			end
+			if root.AssemblyAngularVelocity.Magnitude > 140 then
+				root.AssemblyAngularVelocity = Vector3.zero
+			end
+		end
+
+		local activeSpeed = State.MM2SpeedEnabled and State.MM2SpeedValue or (State.SpeedEnabled and State.SpeedValue or nil)
+		if activeSpeed and hum.WalkSpeed ~= activeSpeed then
+			hum.WalkSpeed = activeSpeed
+		end
+
+		local activeJump = State.MM2JumpEnabled and State.MM2JumpValue or (State.JumpEnabled and State.JumpValue or nil)
+		if activeJump then
+			hum.UseJumpPower = true
+			if hum.JumpPower ~= activeJump then
+				hum.JumpPower = activeJump
+			end
+		end
+
+		local anyFly = State.Fly or State.MM2Fly
+		local anyNoclip = State.Noclip or State.MM2Noclip
+		if anyNoclip and not FlingState.Active then
+			setCharPartsCollide(char, false, anyFly and State.MM2Noclip)
+		end
+
+		if State.MM2Fly and not FlingState.Active then
+			applyCameraOrientedFlight(char, hum, root, dt, State.MM2FlySpeed, true)
+		elseif State.Fly and not FlingState.Active then
+			applyCameraOrientedFlight(char, hum, root, dt, State.SpeedEnabled and math.min(State.SpeedValue, 800) or 50, false)
+		end
+
+		if State.MM2AutoGun then
+			runMM2AutoGun()
+		end
+
+		if State.MM2CopyKnife and now - lastActionTick >= 1.0 then
+			copyItemFromHolder("knife")
+		end
+
+		if State.MM2CopyGun and now - lastActionTick >= 1.0 then
+			copyItemFromHolder("gun")
+		end
+
+		if State.MM2KillAllKnife then
+			local knife = findToolByKeyword(player, "knife") or findToolByKeyword(player, "blade") or findToolByKeyword(player, "มีด")
+			local isKnifeEquipped = knife and (knife.Parent == char)
+			if isKnifeEquipped then
+				for _, plr in ipairs(Players:GetPlayers()) do
+					if plr ~= player and plr.Character then
+						local tHum = plr.Character:FindFirstChildOfClass("Humanoid")
+						local tRoot = getRoot(plr.Character)
+						if tHum and tHum.Health > 0 and tRoot then
+							triggerKnifeDamageOnTarget(knife, plr.Character, tRoot)
+						end
+					end
+				end
+			end
+		end
+
+		local murderer = (State.MM2AimMurderer or State.MM2WallbangMurderer) and findMurdererPlayer() or nil
+		local mRoot = murderer and murderer.Character and getRoot(murderer.Character) or nil
+		local mHum = murderer and murderer.Character and murderer.Character:FindFirstChildOfClass("Humanoid") or nil
+
+		if State.MM2AimMurderer and mRoot and mHum and mHum.Health > 0 then
+			local cam = getCamera()
+			if cam then
+				pcall(function()
+					cam.CFrame = CFrame.lookAt(cam.CFrame.Position, mRoot.Position)
+				end)
+			end
+		end
+
+		if State.MM2WallbangMurderer and mRoot and mHum and mHum.Health > 0 then
+			local gun = findToolByKeyword(player, "gun") or findToolByKeyword(player, "revolver") or findToolByKeyword(player, "ปืน")
+			local isGunEquipped = gun and (gun.Parent == char)
+			if isGunEquipped then
+				triggerGunDamageOnTarget(gun, murderer.Character, mRoot)
+			end
+		end
+
+		if now - lastActionTick >= 1.0 then
+			lastActionTick = now
+		end
+	end
+end)
